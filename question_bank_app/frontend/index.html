@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Question Bank Generator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .loader {
+            border: 4px solid #f3f4f6;
+            border-top: 4px solid #3b82f6;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 50;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0,0,0,0.4);
+        }
+        .modal.active {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .tag-input {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            padding: 0.5rem;
+            border: 1px solid #d1d5db;
+            border-radius: 0.375rem;
+            min-height: 2.5rem;
+        }
+        .tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.25rem;
+            background-color: #3b82f6;
+            color: white;
+            padding: 0.25rem 0.5rem;
+            border-radius: 0.25rem;
+            font-size: 0.875rem;
+        }
+        .tag button {
+            background: none;
+            border: none;
+            color: white;
+            cursor: pointer;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <!-- Navigation -->
+    <nav class="bg-blue-600 text-white shadow-lg">
+        <div class="container mx-auto px-4 py-4">
+            <div class="flex items-center justify-between">
+                <h1 class="text-2xl font-bold flex items-center gap-2">
+                    <i class="fas fa-brain"></i>
+                    Question Bank Generator
+                </h1>
+                <button onclick="showCreateForm()" class="bg-white text-blue-600 px-4 py-2 rounded-lg font-semibold hover:bg-blue-50 transition">
+                    <i class="fas fa-plus"></i> New Question Bank
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="container mx-auto px-4 py-8">
+        <!-- Loading Indicator -->
+        <div id="loadingIndicator" class="hidden flex justify-center items-center py-12">
+            <div class="loader"></div>
+        </div>
+
+        <!-- Question Banks List -->
+        <div id="questionBanksList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <!-- Question banks will be dynamically loaded here -->
+        </div>
+
+        <!-- Empty State -->
+        <div id="emptyState" class="hidden text-center py-16">
+            <i class="fas fa-folder-open text-6xl text-gray-300 mb-4"></i>
+            <h2 class="text-2xl font-semibold text-gray-600 mb-2">No Question Banks Yet</h2>
+            <p class="text-gray-500 mb-6">Create your first question bank to get started!</p>
+            <button onclick="showCreateForm()" class="bg-blue-600 text-white px-6 py-3 rounded-lg font-semibold hover:bg-blue-700 transition">
+                <i class="fas fa-plus"></i> Create Question Bank
+            </button>
+        </div>
+    </div>
+
+    <!-- Create Question Bank Modal -->
+    <div id="createModal" class="modal">
+        <div class="bg-white rounded-lg shadow-xl max-w-3xl w-full mx-4 max-h-[90vh] overflow-y-auto">
+            <div class="sticky top-0 bg-white border-b px-6 py-4 flex items-center justify-between">
+                <h2 class="text-2xl font-bold text-gray-800">Create Question Bank</h2>
+                <button onclick="closeCreateForm()" class="text-gray-500 hover:text-gray-700">
+                    <i class="fas fa-times text-2xl"></i>
+                </button>
+            </div>
+
+            <form id="createQuestionBankForm" class="p-6 space-y-6">
+                <!-- Subject Name -->
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">
+                        Subject Name <span class="text-red-500">*</span>
+                    </label>
+                    <input type="text" id="subjectName" required
+                           class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                           placeholder="e.g., Introduction to Computer Science">
+                </div>
+
+                <!-- Subject Description -->
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">
+                        Subject Description <span class="text-red-500">*</span>
+                    </label>
+                    <textarea id="subjectDescription" required rows="4"
+                              class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                              placeholder="Describe the subject, its scope, and key concepts..."></textarea>
+                </div>
+
+                <!-- Topics -->
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">
+                        Topics <span class="text-red-500">*</span>
+                    </label>
+                    <div class="tag-input" id="topicsContainer">
+                        <input type="text" id="topicInput"
+                               class="flex-1 min-w-[200px] outline-none"
+                               placeholder="Type a topic and press Enter"
+                               onkeypress="handleTagInput(event, 'topics')">
+                    </div>
+                    <p class="text-sm text-gray-500 mt-1">Press Enter to add each topic</p>
+                </div>
+
+                <!-- Learning Outcomes -->
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">
+                        Learning Outcomes <span class="text-red-500">*</span>
+                    </label>
+                    <div class="tag-input" id="outcomesContainer">
+                        <input type="text" id="outcomeInput"
+                               class="flex-1 min-w-[200px] outline-none"
+                               placeholder="Type a learning outcome and press Enter"
+                               onkeypress="handleTagInput(event, 'outcomes')">
+                    </div>
+                    <p class="text-sm text-gray-500 mt-1">Press Enter to add each outcome</p>
+                </div>
+
+                <!-- Bloom Level -->
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">
+                        Bloom's Taxonomy Level <span class="text-red-500">*</span>
+                    </label>
+                    <select id="bloomLevel" required
+                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                        <option value="">Select a level...</option>
+                        <option value="Remember">Remember - Recall facts and basic concepts</option>
+                        <option value="Understand">Understand - Explain ideas or concepts</option>
+                        <option value="Apply">Apply - Use information in new situations</option>
+                        <option value="Analyze">Analyze - Draw connections among ideas</option>
+                        <option value="Evaluate">Evaluate - Justify a stand or decision</option>
+                        <option value="Create">Create - Produce new or original work</option>
+                    </select>
+                </div>
+
+                <!-- Question Types -->
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">
+                        Question Types <span class="text-red-500">*</span>
+                    </label>
+                    <div class="space-y-2">
+                        <label class="flex items-center">
+                            <input type="checkbox" value="Multiple Choice" class="question-type-checkbox w-4 h-4 text-blue-600 rounded">
+                            <span class="ml-2">Multiple Choice (MCQ)</span>
+                        </label>
+                        <label class="flex items-center">
+                            <input type="checkbox" value="True/False" class="question-type-checkbox w-4 h-4 text-blue-600 rounded">
+                            <span class="ml-2">True/False</span>
+                        </label>
+                        <label class="flex items-center">
+                            <input type="checkbox" value="Short Answer" class="question-type-checkbox w-4 h-4 text-blue-600 rounded">
+                            <span class="ml-2">Short Answer</span>
+                        </label>
+                        <label class="flex items-center">
+                            <input type="checkbox" value="Essay" class="question-type-checkbox w-4 h-4 text-blue-600 rounded">
+                            <span class="ml-2">Essay</span>
+                        </label>
+                        <label class="flex items-center">
+                            <input type="checkbox" value="Fill in the Blank" class="question-type-checkbox w-4 h-4 text-blue-600 rounded">
+                            <span class="ml-2">Fill in the Blank</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Number of Questions -->
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">
+                        Number of Questions <span class="text-red-500">*</span>
+                    </label>
+                    <input type="number" id="numQuestions" required min="1" max="50" value="10"
+                           class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                    <p class="text-sm text-gray-500 mt-1">Maximum 50 questions per generation</p>
+                </div>
+
+                <!-- Submit Button -->
+                <div class="flex gap-4">
+                    <button type="submit" id="generateBtn"
+                            class="flex-1 bg-blue-600 text-white px-6 py-3 rounded-lg font-semibold hover:bg-blue-700 transition">
+                        <i class="fas fa-magic"></i> Generate Question Bank
+                    </button>
+                    <button type="button" onclick="closeCreateForm()"
+                            class="px-6 py-3 border border-gray-300 rounded-lg font-semibold hover:bg-gray-50 transition">
+                        Cancel
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- View Question Bank Modal -->
+    <div id="viewModal" class="modal">
+        <div class="bg-white rounded-lg shadow-xl max-w-5xl w-full mx-4 max-h-[90vh] overflow-y-auto">
+            <div class="sticky top-0 bg-white border-b px-6 py-4 flex items-center justify-between">
+                <h2 id="viewModalTitle" class="text-2xl font-bold text-gray-800"></h2>
+                <div class="flex gap-2">
+                    <button onclick="exportQuestionBank()" class="text-blue-600 hover:text-blue-700 px-4 py-2 rounded-lg hover:bg-blue-50 transition">
+                        <i class="fas fa-download"></i> Export
+                    </button>
+                    <button onclick="deleteQuestionBank()" class="text-red-600 hover:text-red-700 px-4 py-2 rounded-lg hover:bg-red-50 transition">
+                        <i class="fas fa-trash"></i> Delete
+                    </button>
+                    <button onclick="closeViewModal()" class="text-gray-500 hover:text-gray-700">
+                        <i class="fas fa-times text-2xl"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div id="viewModalContent" class="p-6">
+                <!-- Content will be dynamically loaded -->
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
